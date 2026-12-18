@@ -1,37 +1,43 @@
-# PIC18F4520 腳位與 UART 通訊協定
+# PIC18F4520 Pin Assignments and UART Protocol
 
-兩台裝置使用相同的 [gun.c](../gun.c)。每台裝置各接一條 USB 轉 TTL 序列線，網頁依選取的序列埠區分 P1 與 P2，訊息本身不含玩家編號。
+Both blasters run the same [firmware](../gun.c). Each connects to the computer through a separate USB-to-TTL serial cable. The scoreboard identifies P1 and P2 by their assigned serial ports. Messages carry no player ID.
 
-## 單台裝置接線
+## Wiring for One Blaster
 
-| 周邊 | PIC18F4520 腳位 | 接法 |
+| Component | PIC18F4520 pins | Wiring |
 | --- | --- | --- |
-| 重置、射擊按鍵 | RB0、RB2 | 使用內建上拉，按下時接地 |
-| 紅外線接收器 | RB1 | 接收器 OUT，低電位有效 |
-| 紅外線發射電路 | RC2 / CCP1 | 約 37.74 kHz 的 PWM 載波 |
-| 血量 LED | RD4、RD5、RD7 | 每顆串接限流電阻，高電位亮起 |
-| 蜂鳴器 | RD6 | 高電位啟動 |
-| UART TX、RX | RC6、RC7 | 分別接序列線的 RX、TX，GND 共地 |
+| Reset and fire buttons | RB0 (reset), RB2 (fire) | Use the internal pull-ups. Each button connects its pin to ground when pressed. |
+| Infrared receiver | RB1 | Connect the receiver's active-low OUT pin to RB1. |
+| Infrared transmitter | RC2 / CCP1 | Drive the transmitter circuit with a PWM carrier of approximately 37.74 kHz. |
+| Health LEDs | RD4, RD5, RD7 | Connect a current-limiting resistor in series with each LED. A high output turns the LED on. |
+| Buzzer | RD6 | A high output activates the buzzer. |
+| UART | RC6 (TX), RC7 (RX) | Connect RC6 to the cable's RX line and RC7 to its TX line. Connect the cable and board to a common ground. |
 
-## 序列通訊
+## Serial Communication
 
-預設為 **9600 baud、8N1**，不使用流量控制。雙方以 ASCII 純文字逐行傳輸，行尾為 LF（`0x0A`）。網頁分別緩衝兩個埠的資料，收到完整的一行後才解析。
+Both ports default to **9600 baud, 8N1** with no flow control. Each command or report is a line of ASCII text ending in LF (`0x0A`). The scoreboard buffers each port separately and parses a line only when it receives the terminator.
 
-| 網頁指令 | PIC 回應 |
+### Commands from the Scoreboard
+
+| Command | Firmware response |
 | --- | --- |
-| `GET_HP` | 待機時先送出 `READY`，再回報 `HP:n`。對戰中只回報血量。 |
-| `START` | 開放射擊與命中判定並回報 `HP:n`。重複收到指令不會恢復血量。 |
-| `RESET` | 停止發射並恢復滿血，依序回報 `RESET`、`HP:3`、`READY`。按下 RB0 時也會執行相同流程。 |
+| `GET_HP` | In standby, send `READY` followed by `HP:n`. During a match, send only `HP:n`. |
+| `START` | Enable firing and hit detection, then report `HP:n`. Repeated commands do not restore health. |
+| `RESET` | Stop firing, restore full health, then send `RESET`, `HP:3`, and `READY` in that order. Pressing the reset button on RB0 triggers the same sequence. |
 
-| PIC 主動回報 | 網頁處理 |
+### Reports from the Blaster
+
+| Report | Scoreboard behavior |
 | --- | --- |
-| `READY` | 標記裝置就緒。兩台都就緒且滿血後開放選角。 |
-| `FIRE` | 韌體已開始發射。網頁會將此行記為未知訊息，不變更血量。 |
-| `HIT` | 觸發中彈提示，等待實際血量回報。 |
-| `HP:n` | 以 n（0 至 3）更新血量。收到第一筆 `HP:0` 後，若另一方也在 250 毫秒內回報 `HP:0`，則判定平手。 |
-| `DEAD` | 若 250 毫秒後仍未收到 `HP:0`，網頁會送出 `GET_HP` 查詢。 |
-| `RESET` | 確認重置。若玩家在對戰中按下 RB0，網頁會通知另一台裝置一起重置。 |
+| `READY` | Mark the blaster as ready. Enable character selection once both blasters are ready and at full health. |
+| `FIRE` | The blaster has started transmitting. The scoreboard logs this as an unknown message and leaves health unchanged. |
+| `HIT` | Play the hit effects and wait for the health report. |
+| `HP:n` | Set the player's health to `n` (0–3). If both players report `HP:0` within 250 ms of each other, declare a draw. |
+| `DEAD` | If `HP:0` is still missing after 250 ms, send `GET_HP` to check the player's health. |
+| `RESET` | Record the reset acknowledgment. If a player presses the reset button during a match, send `RESET` to the other blaster as well. |
 
-例如，P2 第一次中彈時，P1 的序列埠會收到 `FIRE`，P2 的序列埠則依序收到 `HIT` 和 `HP:2`。即使網頁再次收到 `HP:2`，P2 仍保有 2 HP。
+For example, when P1 lands the first hit on P2, the scoreboard receives `FIRE` on P1's port and then `HIT` followed by `HP:2` on P2's port. A duplicate `HP:2` report leaves P2 at 2 HP.
 
-對戰中若有裝置斷線，請重新連線並按 **RESET MATCH**。網頁會等兩台裝置各自確認重置、滿血與就緒，若 3 秒內未完成同步，會提示重試。
+### Reconnecting During a Match
+
+Reconnect the blaster and click **RESET MATCH**. The scoreboard waits for both blasters to acknowledge the reset and report full health and readiness. If either blaster fails to complete this sequence within three seconds, the scoreboard prompts you to retry.
