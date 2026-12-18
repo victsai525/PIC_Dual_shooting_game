@@ -70,4 +70,3 @@ The project does not specify a license for its source code. The Barlow Condensed
 ## Acknowledgments
 
 - [Character portraits, font, and sound credits](PIC-CS2-Duel/assets/CREDITS.md)
-- [README template by DomPizzie](https://gist.github.com/DomPizzie/7a5ff55ffa9081f2de27c315f5018afc)
