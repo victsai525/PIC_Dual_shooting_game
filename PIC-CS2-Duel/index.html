@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111318">
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./src/styles/arena.css">
+    <title>PIC-CS2-Duel | Infrared Arena</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="top-inner">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><strong>PIC<span>–</span>CS2<span>–</span>DUEL</strong></div>
+        <div class="top-controls">
+          <div class="mode-switch" role="group" aria-label="連線模式">
+            <button type="button" data-mode="simulation" aria-pressed="true">Simulation</button>
+            <button type="button" data-mode="hardware" aria-pressed="false">Hardware</button>
+          </div>
+          <div class="sound-control">
+            <button id="mute" type="button" class="icon-btn" aria-label="靜音" aria-pressed="false" title="靜音 (M)">
+              <span class="sound-icon" aria-hidden="true"><i></i><b></b></span>
+            </button>
+            <input id="volume" type="range" min="0" max="100" value="55" aria-label="音量" title="音量">
+          </div>
+          <button id="fullscreen" type="button" class="icon-btn" title="進入全螢幕 (F)" aria-label="進入全螢幕" aria-pressed="false"><span class="fullscreen-icon" aria-hidden="true"></span></button>
+        </div>
+      </div>
+    </header>
+    <main class="shell">
+      <div class="arena-heading">
+        <div><span class="heading-kicker">PIC18F4520 <i></i> INFRARED</span><p class="arena-title">DUEL ARENA</p></div>
+        <div class="feed-status" id="feed-status" data-health="good"><i></i><span id="feed-label">SIMULATION ONLINE</span></div>
+      </div>
+      <section class="arena" aria-label="雙方選手對戰">
+        <div id="p1" class="player-slot"></div>
+        <section class="match" id="match" aria-label="比賽控制">
+          <div class="match-meta"><span>ROUND <b id="round">01</b></span><span id="game-state" data-state="READY">READY</span></div>
+          <div class="match-core">
+            <div class="match-title"><h1>CS2 <em>DUEL</em></h1><span>INFRARED 1V1</span></div>
+            <div class="scope" aria-hidden="true"><i></i><b>VS</b><i></i></div>
+            <div class="match-call" id="match-call">
+              <div id="match-caption">ROUND STANDBY</div>
+              <div id="match-value" role="status" aria-live="polite">READY</div>
+              <div id="match-note">雙方就緒，等待開始</div>
+            </div>
+          </div>
+          <div id="draft" hidden>
+            <label>P1 角色 <select id="pick-p1"></select></label>
+            <label>P2 角色 <select id="pick-p2"></select></label>
+          </div>
+          <div class="match-actions">
+            <button id="start" class="button primary" type="button"><i aria-hidden="true"></i> START MATCH</button>
+            <button id="reset" class="button secondary" type="button"><span aria-hidden="true">↺</span> RESET MATCH</button>
+          </div>
+        </section>
+        <div id="p2" class="player-slot"></div>
+      </section>
+      <p id="notice" class="notice" role="alert" hidden></p>
+
+      <details id="simulation-panel" class="tray" open>
+        <summary><span class="tray-icon" aria-hidden="true">⌁</span><strong>SIMULATION CONTROLS</strong><span class="tray-description">模擬 PIC 訊息</span><i class="chevron" aria-hidden="true"></i></summary>
+        <div class="tray-content">
+          <div class="sim-players" id="sim-players"></div>
+          <div class="sim-footer">
+            <span class="help-text"><kbd>1</kbd> P1 受傷 <kbd>2</kbd> P2 受傷 <kbd>R</kbd> Reset <kbd>F</kbd> 全螢幕</span>
+            <div class="quick-outcomes" role="group" aria-label="模擬比賽結果">
+              <button type="button" data-outcome="p1">P1 WIN</button>
+              <button type="button" data-outcome="p2">P2 WIN</button>
+              <button type="button" data-outcome="draw">DRAW</button>
+            </div>
+          </div>
+        </div>
+      </details>
+      <details id="hardware-panel" class="tray" hidden>
+        <summary><span class="tray-icon" aria-hidden="true">⌁</span><strong>HARDWARE LINKS</strong><span class="tray-description">兩個獨立序列埠</span><i class="chevron" aria-hidden="true"></i></summary>
+        <div class="tray-content hardware-links" id="hardware-links"></div>
+      </details>
+      <details id="debug-panel" class="tray">
+        <summary><span class="tray-icon terminal-icon" aria-hidden="true">&gt;_</span><strong>DEBUG PANEL</strong><span class="tray-description">UART 記錄</span><i class="chevron" aria-hidden="true"></i></summary>
+        <div class="tray-content debug">
+          <div class="debug-metrics">
+            <span>STATE <b id="debug-state"></b></span>
+            <span>P1 PORT <b id="debug-p1"></b></span>
+            <span>P2 PORT <b id="debug-p2"></b></span>
+          </div>
+          <div class="debug-actions">
+            <label for="baud">BAUD</label><input id="baud" type="number" inputmode="numeric" min="300" max="3000000" step="1" value="9600">
+            <span class="serial-format">8N1</span>
+            <button id="clear-log" type="button">CLEAR LOG</button>
+          </div>
+          <p id="baud-note" class="help-text"></p>
+          <ol id="uart-log" class="log-list" aria-label="UART 原始訊息"></ol>
+        </div>
+      </details>
+      <footer class="page-footer"><span>PIC18F4520 <i></i> DUAL SERIAL</span><span>LOCAL ARENA <i></i> 1V1</span></footer>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
